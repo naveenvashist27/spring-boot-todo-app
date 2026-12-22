@@ -1,45 +1,56 @@
 package com.app.todoapp.controller;
 
-import org.springframework.ui.Model; // ✓ RIGHT IMPORT
-import com.app.todoapp.models.Task;
 import com.app.todoapp.services.TaskService;
+import com.app.todoapp.web.TaskForm;
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 @Controller
 @RequestMapping("/tasks")
 public class TaskController {
+
     private final TaskService taskService;
 
     public TaskController(TaskService taskService) {
         this.taskService = taskService;
     }
-//In Java web development (specifically when using frameworks like Spring MVC), the Model object acts as a bridge or a container that carries data from your backend controller to your frontend view (like an HTML page, Thymeleaf template, or JSP).
+
     @GetMapping
-    public String getTasks(Model model){
-        List<Task> tasks = taskService.getAllTasks();
-        model.addAttribute("tasks",tasks);
-//        Think of the Model as a blank clipboard that the framework hands to your method. Your job in the method is to fetch data (like a list of tasks from a database) and write it down on that clipboard using key-value pairs
+    public String getTasks(Model model) {
+        if (!model.containsAttribute("taskForm")) {
+            model.addAttribute("taskForm", new TaskForm());
+        }
+        model.addAttribute("tasks", taskService.getAllTasks());
         return "tasks";
-//        this return tasks is a template (html file ) returning as string
     }
 
     @PostMapping
-    public String createTask(@RequestParam String title){
-        taskService.createTask(title);
+    public String createTask(@Valid @ModelAttribute("taskForm") TaskForm taskForm,
+                             BindingResult bindingResult,
+                             Model model) {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("tasks", taskService.getAllTasks());
+            return "tasks";
+        }
+        taskService.createTask(taskForm.getTitle());
         return "redirect:/tasks";
     }
 
-    @GetMapping("/{id}/delete")
-    public String deleteTask(@PathVariable Long id){
+    @PostMapping("/{id}/delete")
+    public String deleteTask(@PathVariable Long id) {
         taskService.deleteTask(id);
         return "redirect:/tasks";
     }
 
-    @GetMapping("/{id}/toggle")
-    public String toggleTask(@PathVariable Long id){
+    @PostMapping("/{id}/toggle")
+    public String toggleTask(@PathVariable Long id) {
         taskService.toggleTask(id);
         return "redirect:/tasks";
     }

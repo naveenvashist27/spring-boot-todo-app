@@ -2,40 +2,47 @@ package com.app.todoapp.services;
 
 import com.app.todoapp.models.Task;
 import com.app.todoapp.repository.TaskRepository;
+import com.app.todoapp.web.TaskNotFoundException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
 public class TaskService {
-//class TaskRepository is for performing and interacting with database perform crud operations so to do that here we will create object of it
+
     private final TaskRepository taskRepository;
 
     public TaskService(TaskRepository taskRepository) {
         this.taskRepository = taskRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<Task> getAllTasks() {
-    return taskRepository.findAll();
-//    like we are only able to use this findAll only because we have TaskRepository which is extended to Jpa Repository which let us do this operations
+        return taskRepository.findAll(Sort.by("id"));
     }
 
-    public void createTask(String title) {
+    @Transactional
+    public Task createTask(String title) {
         Task task = new Task();
-        task.setTitle(title);
+        task.setTitle(title.strip());
         task.setCompleted(false);
-        taskRepository.save(task);
-        // The save method is only for inserting new rows or updating existing ones.
+        return taskRepository.save(task);
     }
 
+    @Transactional
     public void deleteTask(Long id) {
+        if (!taskRepository.existsById(id)) {
+            throw new TaskNotFoundException(id);
+        }
         taskRepository.deleteById(id);
-//        taskRepository.save(); //you do not need to call a save method after calling deleteById
     }
 
+    @Transactional
     public void toggleTask(Long id) {
-    Task task = taskRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Invalid task id"));
-    task.setCompleted(!task.isCompleted());
-    taskRepository.save(task);
+        Task task = taskRepository.findById(id).orElseThrow(() -> new TaskNotFoundException(id));
+        task.setCompleted(!task.isCompleted());
+        taskRepository.save(task);
     }
 }
