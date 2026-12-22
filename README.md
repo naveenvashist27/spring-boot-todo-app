@@ -1,64 +1,102 @@
-# Spring Boot ToDo Application
+# Spring Boot ToDo App
 
-A dynamic, full-stack ToDo application built using Spring Boot, Spring Data JPA, and Thymeleaf. This application allows users to manage their daily tasks with an interactive user interface powered by Bootstrap.
+A small full-stack task manager built with Spring Boot, Spring Data JPA, Thymeleaf and Bootstrap 5. Add tasks, mark them done, and delete them. Data is stored in MySQL.
 
-## 🚀 Features
+![Screenshot of the ToDo app](docs/screenshot.png)
 
-- **Add Tasks**: Quickly create new tasks using an intuitive input form.
-- **Toggle Status**: Instantly cross out completed tasks with a dynamic strikethrough effect (`line-through` CSS injection via Thymeleaf logic).
-- **Delete Tasks**: Remove tasks seamlessly from the database tracking list.
-- **Persistent Storage**: All tasks are managed dynamically via a database layer using Spring Data JPA.
+> Screenshot placeholder: save a capture of the running app as `docs/screenshot.png`.
 
-## 🛠️ Tech Stack
+## Features
 
-- **Backend**: Java, Spring Boot (Spring Web, Spring Data JPA)
-- **Frontend**: Thymeleaf, HTML5, CSS3, Bootstrap 5
-- **Database**: H2 / MySQL (Configured via `application.properties`)
+- Add tasks from a single input form
+- Mark a task done or undo it (completed tasks are shown with a strikethrough)
+- Delete tasks
+- Input validation: titles must not be blank and are limited to 100 characters, with inline error messages
+- State-changing actions use POST, and unknown task ids return 404
+- Database credentials come from environment variables, never from the repository
+- Controller tests that run on an in-memory H2 database, so no MySQL is needed to build
 
-## 🏗️ Architecture & Code Breakdown
+## Tech stack
 
-The application follows the classic Model-View-Controller (MVC) design pattern:
+| Layer    | Technology                                |
+|----------|-------------------------------------------|
+| Backend  | Java 17, Spring Boot 4, Spring Data JPA   |
+| Frontend | Thymeleaf, Bootstrap 5                    |
+| Database | MySQL (runtime), H2 (tests)               |
+| Build    | Maven                                     |
 
-### 1. Database Layer (Repository)
-Utilizes `JpaRepository` to handle data operations automatically without manual SQL queries:
-```java
-public interface TaskRepository extends JpaRepository<Task, Long> {}
+## Project structure
+
+```
+src/main/java/com/app/todoapp
+├── controller/   TaskController (MVC endpoints), HomeController
+├── models/       Task JPA entity
+├── repository/   TaskRepository (Spring Data JPA)
+├── services/     TaskService (business logic)
+└── web/          TaskForm (validated form object), TaskNotFoundException
 ```
 
-### 2. Business Logic Layer (Service)
-Handles state updates like the custom `toggleTask` mechanism that flips completion statuses safely:
-```java
-public void toggleTask(Long id) {
-    Task task = taskRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Invalid task id"));
-    task.setCompleted(!task.isCompleted());
-    taskRepository.save(task);
-}
-```
+## Environment variables
 
-### 3. Dynamic UI Render (Thymeleaf)
-Appends visual indicators like the grey strikethrough class on conditional property values:
-```html
-th:classappend="\${task.completed} ? 'text-strikethrough'"
-```
+| Variable       | Default                                 | Description                         |
+|----------------|-----------------------------------------|-------------------------------------|
+| `DB_URL`       | `jdbc:mysql://localhost:3306/todo-app`  | JDBC URL of the MySQL database      |
+| `DB_USERNAME`  | `root`                                  | Database user                       |
+| `DB_PASSWORD`  | *(empty)*                               | Database password                   |
+| `JPA_DDL_AUTO` | `update`                                | Hibernate schema strategy           |
+| `PORT`         | `8080`                                  | HTTP port                           |
 
-## 📋 How to Run the Project Locally
+Copy `.env.example` to `.env` and fill in your own values. `.env` is git-ignored.
+
+## How to run
 
 ### Prerequisites
-- Java 17 or higher installed
-- Maven installed (or use the included wrapper `./mvnw`)
 
-### Steps
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com
-   ```
-2. **Navigate into the directory:**
-   ```bash
-   cd spring-boot-todo-app
-   ```
-3. **Run the application:**
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-4. **Open in browser:**
-   Go to `http://localhost:8080` to interact with your application!
+- Java 17+
+- A MySQL 8 server with a `todo-app` database (`CREATE DATABASE \`todo-app\`;`)
+
+### Locally
+
+```bash
+git clone https://github.com/naveenvashist27/spring-boot-todo-app.git
+cd spring-boot-todo-app
+
+# Linux / macOS
+export DB_USERNAME=root
+export DB_PASSWORD=your-password
+./mvnw spring-boot:run
+
+# Windows PowerShell
+$env:DB_USERNAME="root"; $env:DB_PASSWORD="your-password"; .\mvnw spring-boot:run
+```
+
+Then open http://localhost:8080.
+
+### With Docker
+
+```bash
+docker build -t todo-app .
+docker run --rm -p 8080:8080 \
+  -e DB_URL=jdbc:mysql://host.docker.internal:3306/todo-app \
+  -e DB_USERNAME=root \
+  -e DB_PASSWORD=your-password \
+  todo-app
+```
+
+### Tests
+
+```bash
+./mvnw verify
+```
+
+Tests use the `test` profile (`src/test/resources/application-test.properties`) with an in-memory H2 database.
+
+## Endpoints
+
+| Method | Path                  | Description              |
+|--------|-----------------------|--------------------------|
+| GET    | `/`                   | Redirects to `/tasks`    |
+| GET    | `/tasks`              | List tasks               |
+| POST   | `/tasks`              | Create a task (`title`)  |
+| POST   | `/tasks/{id}/toggle`  | Mark done / undo         |
+| POST   | `/tasks/{id}/delete`  | Delete a task            |
