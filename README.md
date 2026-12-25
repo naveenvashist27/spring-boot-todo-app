@@ -2,9 +2,7 @@
 
 A small full-stack task manager built with Spring Boot, Spring Data JPA, Thymeleaf and Bootstrap 5. Add tasks, mark them done, and delete them. Data is stored in MySQL.
 
-![Screenshot of the ToDo app](docs/screenshot.png)
-
-> Screenshot placeholder: save a capture of the running app as `docs/screenshot.png`.
+![The ToDo app with two completed tasks (struck through, with Undo) and two open tasks](docs/screenshot.png)
 
 ## Features
 
